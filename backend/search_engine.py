@@ -380,7 +380,12 @@ def rerank(scored, docs, intent, rmp, grades, include_full_doc: bool = False):
             parts.append((w_d, (1 - diff) if intent == "easy" else diff))
         if gpa is not None:
             parts.append((w_g, gpa if intent != "hard" else 1 - gpa))
-        total_w = sum(w for w, _ in parts) or 1.0
+
+        # ISSUE: courses with missing stats get disproportionately high scores
+        # query: "easy math course", "math", "easy engl course"
+        # this would return the top 50 results as courses with missing stats, 100% score (because if missing, set to 1)
+        # for now, I removed that forceful set to 1. the redistribution makes sense, but for certain queries, it resulted in too many courses pushed up with no stats at all
+        total_w = w_bm + w_r + w_d + w_g
         final = sum(w * v for w, v in parts) / total_w
         if not include_full_doc:
             slim = {k: v for k, v in d.items() if k not in ("headings", "body")}

@@ -131,18 +131,6 @@ function getCourseLevel(courseNumber: string): string {
     return "unknown";
 }
 
-// ISSUE: cards with no stats are rated at 100% score and show up at the top despite having no rating/diff/GPA
-// keep the original ranking result as passed by the backend's logic
-// but cards with missing stats (prof rating, prof difficulty, course GPA) should be pushed down
-// because there is no relevant information to prove why it ranks up there (it shouldn't)
-function countMissingStats(result: SearchResult): number {
-    return [
-        result.rating,
-        result.difficulty,
-        result.gpa
-    ].filter(value => value == null).length;
-}
-
 export default function SearchPage() {
     // ADDED: Read and update the query in the URL
     // added to allow for read/updating the query stored in the URL
@@ -188,9 +176,6 @@ export default function SearchPage() {
           // Result must satisfy both filters
           return matchesTerm && matchesLevel;
       })
-      .sort((a, b) => {
-          return countMissingStats(a) - countMissingStats(b);
-      });
 
 
     useEffect(() => {
