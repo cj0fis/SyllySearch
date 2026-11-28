@@ -1,6 +1,6 @@
 // import {react} from 'react'
 import { useState, useEffect } from 'react'
-import { Badge, Card, Divider, Group, Input, Stack, Text, Progress } from '@mantine/core'
+import { Badge, Card, Divider, Group, Input, Stack, Text, Progress, MultiSelect, Select } from '@mantine/core'
 
 import type { QueryResponse, SearchResult } from './types'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -116,6 +116,33 @@ function ResultCard({ result }: { result: SearchResult }) {
   );
 }
 
+// Determine academic level from the course number.
+function getCourseLevel(courseNumber: string): string {
+    const firstDigit = Number(courseNumber?.trim().charAt(0));
+
+    if (firstDigit >= 1 && firstDigit <= 4) {
+        return "undergraduate";
+    }
+
+    if (firstDigit >= 5 && firstDigit <= 9) {
+        return "graduate";
+    }
+
+    return "unknown";
+}
+
+// ISSUE: cards with no stats are rated at 100% score and show up at the top despite having no rating/diff/GPA
+// keep the original ranking result as passed by the backend's logic
+// but cards with missing stats (prof rating, prof difficulty, course GPA) should be pushed down
+// because there is no relevant information to prove why it ranks up there (it shouldn't)
+function countMissingStats(result: SearchResult): number {
+    return [
+        result.rating,
+        result.difficulty,
+        result.gpa
+    ].filter(value => value == null).length;
+}
+
 export default function SearchPage() {
     // ADDED: Read and update the query in the URL
     // added to allow for read/updating the query stored in the URL
@@ -125,8 +152,45 @@ export default function SearchPage() {
       () => searchParams.get('q') ?? ''
     );
     const [results, setResults] = useState<SearchResult[] | null>(null)
+    // filtering based on term (Fall 2026, Spring 2027...)
+    // probably useful. better to have only "relevant" syllabi in search as needed
+    const [selectedTerms, setSelectedTerms] = useState<string[]>([]);
 
+    // splits by undergraduate (first digit 1-4) and graduate (first digit 6+)
+    const [courseLevel, setCourseLevel] = useState<string>("all");
+    
+    const availableTerms = [
+      ...new Set(
+          (results ?? [])
+              .map(result => result.doc.term)
+              .filter(term =>
+                  typeof term === "string" &&
+                  term.trim() !== ""
+              )
+      )
+    ];
 
+    // updated to push down cards with missing stats
+    // Apply all active filters and prioritize complete statistics.
+    const filteredResults = (results ?? [])
+      .filter(result => {
+
+          // Semester filter
+          const matchesTerm =
+              selectedTerms.length === 0 ||
+              selectedTerms.includes(result.doc.term);
+
+          // Undergraduate / graduate filter
+          const matchesLevel =
+              courseLevel === "all" ||
+              getCourseLevel(result.doc.course_number) === courseLevel;
+
+          // Result must satisfy both filters
+          return matchesTerm && matchesLevel;
+      })
+      .sort((a, b) => {
+          return countMissingStats(a) - countMissingStats(b);
+      });
 
 
     useEffect(() => {
@@ -155,12 +219,13 @@ export default function SearchPage() {
     <Stack>
       <Text size='xl'>Search</Text>
       <Input
-        placeholder= 'Try "CSCE 221", "data structures", or "hard CSCE course"'
+        placeholder= 'Try "CSCE 221", "data structures", or "easy CSCE course"'
         value={query}
         onChange={(e) => {
           const newQuery = e.target.value;
 
           setQuery(newQuery);
+          setSelectedTerms([]);
 
           // save query in URL so user can navigate back to their existing results page instead of wiping their progress
           setSearchParams(
@@ -169,10 +234,63 @@ export default function SearchPage() {
           );
         }}
       /> 
-      {query && results && <Text c="dimmed">{results.length} Result{results.length == 1 ? "" : "s"} for '{query}'</Text>}
-      {results && results.length > 0 && results.map((result, index) => (
-        <ResultCard key={index} result={result} />
+      
+      {/* Filter bar */}
+      {results && (
+          <Group gap="sm" align="center" wrap="nowrap">
+
+              <Text size="sm" fw={500}>
+                  Filters:
+              </Text>
+
+              {/* Semester filter */}
+              <MultiSelect
+                  placeholder={
+                      selectedTerms.length === 0
+                          ? "All semesters"
+                          : ""
+                  }
+                  data={availableTerms}
+                  value={selectedTerms}
+                  onChange={setSelectedTerms}
+                  clearable
+                  size="sm"
+                  w={280}
+                  hidePickedOptions
+              />
+
+              {/* Course level filter */}
+              <Select
+                  data={[
+                      { value: "all", label: "All levels" },
+                      { value: "undergraduate", label: "Undergraduate" },
+                      { value: "graduate", label: "Graduate" }
+                  ]}
+                  value={courseLevel}
+                  onChange={(value) => setCourseLevel(value ?? "all")}
+                  allowDeselect={false}
+                  size="sm"
+                  w={180}
+              />
+
+          </Group>
+      )}
+
+      {query && results && <Text c="dimmed">{filteredResults.length} of {results.length} Result{results.length == 1 ? "" : "s"} for '{query}'</Text>}
+
+      {filteredResults.map(result => (
+          <ResultCard
+              key={result.doc.id}
+              result={result}
+          />
       ))}
+
+      {results && filteredResults.length === 0 && (
+          <Text c="dimmed" ta="center" py="lg">
+              No matching courses found.
+              Try adjusting your filters or search query.
+          </Text>
+      )}
     </Stack>
   )
 }
