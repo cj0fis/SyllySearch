@@ -177,8 +177,8 @@ export default function SearchPage() {
         const delay = setTimeout(async () => {
             try {
                 const ENDPOINT = import.meta.env.DEV
-                  ? "http://localhost:8000"         // in dev mode, connect to localhost backend
-                  : "https://api.caseyroper.com"    // in build mode, connect to deployed backend
+                  ? "http://localhost:8470"         // in dev mode, connect to localhost backend
+                  : "https://syllysearch-api.caseyroper.com"    // in build mode, connect to deployed backend
 
                 const response = await fetch(`${ENDPOINT}/query?query_text=${encodeURIComponent(query)}`)
                 const data: QueryResponse = await response.json()

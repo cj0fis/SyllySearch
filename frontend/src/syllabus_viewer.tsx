@@ -64,8 +64,8 @@ export function SyllabusViewer() {
 
 
     const API_BASE_URL = import.meta.env.DEV
-    ? "http://localhost:8000"
-    : "https://api.caseyroper.com";
+    ? "http://localhost:8470"
+    : "https://syllysearch-api.caseyroper.com";
 
     async function loadSyllabus() {
       try {

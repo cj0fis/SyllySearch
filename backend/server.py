@@ -106,4 +106,4 @@ async def get_syllabus(code: str):
 if __name__ == "__main__":
     if not os.path.exists(cache):
         load_engine()
-    uvicorn.run("server:app", port=8000, reload=True)
+    uvicorn.run("server:app", port=8470, reload=True)
