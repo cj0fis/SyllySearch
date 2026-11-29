@@ -102,7 +102,7 @@ function ResultCard({ result }: { result: SearchResult }) {
           />
         </Group>
 
-        <Group justify="space-between" align="center">
+        {/* <Group justify="space-between" align="center">
           <Group gap="xs">
             {doc.has_text && (
               <Badge color="violet" variant="light">
@@ -110,7 +110,7 @@ function ResultCard({ result }: { result: SearchResult }) {
               </Badge>
             )}
           </Group>
-        </Group>
+        </Group> */}
       </Stack>
     </Card>
   );
