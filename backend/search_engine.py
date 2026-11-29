@@ -8,6 +8,7 @@ Usage
     python search_engine.py --demo # runs a small demo with fake data for testing
     python search_engine.py "easy 300 level csce course" # builds from Supabase (needs .env)
 """
+import json
 import math
 import os
 import pickle
@@ -128,7 +129,7 @@ FIELD_WEIGHTS = {
     "headings":     1.0,        # Structured text, medium weight
     "description":  2.0,        # Section headers
     "body":         1.0,        # Full syllabus text, longest, most noise
-    "instructor":   2.0
+    "instructors":   2.0
     }
 
 # Within the body sections, how much are each section weighted?
@@ -138,7 +139,7 @@ FIELD_B = {
     "headings": 0.5,
     "description": 0.6,
     "body": 0.75,
-    "instructor": 0.5,
+    "instructors": 0.5,          
     }
 
 K1 = 1.2
@@ -157,12 +158,20 @@ class BM25FIndex:
     def build(self, docs):
         """docs: list of dicts with the BM25F fields above plus any metadata."""
         totals = Counter()
+
         for idx, d in enumerate(docs):
             self.title_tokens.append(tokenize(d.get("subtitle", "")))
             self.docs.append(d)
             lens = {}
             for f in self.w:
-                toks = tokenize(d.get(f, ""))
+                doc_data = d.get(f, "")
+                if f == "instructors":
+                    names = []
+                    for i in d.get(f, []):
+                        names.append(i.get("first", "") + " " + i.get("last", ""))
+                    doc_data = " ".join(names)
+
+                toks = tokenize(doc_data)
                 lens[f] = len(toks)
                 totals[f] += len(toks)
                 for term, tf in Counter(toks).items():
@@ -170,6 +179,7 @@ class BM25FIndex:
                 if f in ("subtitle", "description"):
                     self.lookup_vocab.update(toks)
             self.field_len.append(lens)
+
         n = max(len(docs), 1)
         self.avg_len = {f: (totals[f] / n) or 1.0 for f in self.w}
         return self
