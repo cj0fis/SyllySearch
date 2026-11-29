@@ -101,16 +101,6 @@ function ResultCard({ result }: { result: SearchResult }) {
             color="#A63737"
           />
         </Group>
-
-        {/* <Group justify="space-between" align="center">
-          <Group gap="xs">
-            {doc.has_text && (
-              <Badge color="violet" variant="light">
-                Has Syllabus
-              </Badge>
-            )}
-          </Group>
-        </Group> */}
       </Stack>
     </Card>
   );
